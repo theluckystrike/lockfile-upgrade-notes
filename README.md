@@ -100,7 +100,3 @@ After a successful check, Pro can work offline for up to 14 days. Sign out or a 
 ## Support
 
 Use the repository issues for a bug report. Include the Obsidian version, the lockfile format version and a small sample that reproduces the error. Remove private package names and source URLs before you share a sample. The source is supplied under the MIT license.
-
-## Offline editor tools
-
-Browse 489 offline zero-cloud Open VSX extensions for Cursor, Windsurf, VSCodium, Trae, and VS Code at [vscode.zovo.one/open-vsx](https://vscode.zovo.one/open-vsx/). Direct `.vsix` sideload builds live on [GitHub Releases](https://github.com/theluckystrike/awesome-offline-vscode-cursor-tools/releases/tag/vsix-mirror-2026-12).

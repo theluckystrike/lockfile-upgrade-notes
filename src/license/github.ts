@@ -82,12 +82,12 @@ export function isWellFormedToken(token: string): boolean {
 export const COPY_TAG = 'all';
 
 /**
- * The NoteMods one-time tier: $15 once, lifetime Pro (tier_id 666162 of theluckystrike). The tier id is the last
- * 4 bytes of the GraphQL SponsorsTier node id ST_kwDOAwq1PM4ACioy, checked 2026-11-13 (s1113a lanes/L1/tiers-decoded.tsv).
- * The profile URL shows 10 one-time tiers and 9 of them are not NoteMods (s1112a lanes/F1/funnel.md), so the Sponsor
- * button opens this tier directly, in the same form as the notemods.com /pro/ links.
+ * The NoteMods one-time tier: $29 once, lifetime Pro (tier_id 690565 of theluckystrike).
+ * Runtime entitlement threshold remains one_time_usd: 15 so founding $15 sponsors retain Pro forever.
+ * The profile URL shows multiple one-time tiers, so the Sponsor button opens this tier directly,
+ * in the same form as the notemods.com /pro/ links.
  */
-export const ONE_TIME_TIER = { login: 'theluckystrike', tierId: 666162, usd: 15 } as const;
+export const ONE_TIME_TIER = { login: 'theluckystrike', tierId: 690565, usd: 29 } as const;
 
 /**
  * The Sponsor URL. With cfg.source it adds metadata_source, which GitHub puts in the metadata column of the
@@ -97,7 +97,7 @@ export const ONE_TIME_TIER = { login: 'theluckystrike', tierId: 666162, usd: 15 
  * When a one-time sponsorship unlocks Pro (cfg.oneTimeUsd > 0) it adds frequency=one-time. Without it GitHub opens the
  * monthly tab, and the one-time tiers stay behind a toggle (checked live 2026-10-30).
  * When the seller is ONE_TIME_TIER.login and the tier price meets cfg.oneTimeUsd, the URL opens that tier:
- * https://github.com/sponsors/theluckystrike/sponsorships?tier_id=666162&frequency=one-time&metadata_source=<source>.
+ * https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=<source>.
  * Logged out, GitHub sends it to github.com/login with return_to that keeps every parameter (checked live 2026-11-13).
  * Another seller, or a one-time price above the tier, keeps the profile URL with frequency=one-time.
  */
