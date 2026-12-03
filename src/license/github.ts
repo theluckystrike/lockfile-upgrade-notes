@@ -88,6 +88,25 @@ export const COPY_TAG = 'all';
  * in the same form as the notemods.com /pro/ links.
  */
 export const ONE_TIME_TIER = { login: 'theluckystrike', tierId: 690565, usd: 29 } as const;
+export const MONTHLY_TIER = { login: 'theluckystrike', tierId: 690564, usd: 9 } as const;
+
+/**
+ * The monthly Sponsor URL ($9/mo recurring, tier_id 690564 of theluckystrike).
+ * Keeps metadata_source attribution identical to sponsorUrl.
+ */
+export function monthlySponsorUrl(cfg: SponsorsConfig, copyTag?: string): string {
+	const profile = `https://github.com/sponsors/${cfg.sponsorLogin}`;
+	const clean = (v: string) => v.replace(/[^A-Za-z0-9_-]/g, '-');
+	const tag = /[A-Za-z0-9]/.test(clean(copyTag ?? '')) ? `-${clean(copyTag ?? '')}` : '';
+	const source = clean(cfg.source ?? '');
+	const tier = cfg.sponsorLogin.toLowerCase() === MONTHLY_TIER.login;
+	const base = tier ? `${profile}/sponsorships` : profile;
+	const params: string[] = [];
+	if (tier) params.push(`tier_id=${MONTHLY_TIER.tierId}`);
+	params.push('frequency=recurring');
+	if (/[A-Za-z0-9]/.test(source)) params.push(`metadata_source=${`${source.slice(0, Math.max(0, 100 - tag.length))}${tag}`.slice(0, 100)}`);
+	return `${base}?${params.join('&')}`;
+}
 
 /**
  * The Sponsor URL. With cfg.source it adds metadata_source, which GitHub puts in the metadata column of the
