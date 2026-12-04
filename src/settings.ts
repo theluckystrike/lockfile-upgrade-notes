@@ -48,7 +48,7 @@ export class LockfileUpgradeNotesSettingTab extends PluginSettingTab {
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
 			{ name: 'Report name', desc: 'New reports go in the vault root. A number is added if the name exists.', control: { type: 'text', key: 'reportName', defaultValue: DEFAULT_SETTINGS.reportName } },
-			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'lockfile-upgrade-notes', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
+			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'lockfile-upgrade-notes', surface: 'settings', detail: PRO_UI.proSummary, proFeatures: ['Save up to 20 named lockfile pairs to reload recurring project comparisons in one click', 'Store up to 10 local project baselines as fixed version snapshots with UTC timestamps', 'Compare any updated lockfile directly against a saved baseline without keeping old files around'] }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 		];
 	}
 	async setControlValue(key: string, value: unknown): Promise<void> {
