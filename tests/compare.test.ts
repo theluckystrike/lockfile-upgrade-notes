@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
-import { compareSources, parseLock, compareLocks, renderReport, snapshot, packageName, MAX_BYTES, MAX_ENTRIES, VERSION_ONLY } from '../src/compare';
+import { compareSources, parseLock, compareLocks, renderReport, snapshot, packageName, cell, versionLabel, MAX_BYTES, MAX_ENTRIES, VERSION_ONLY } from '../src/compare';
 import vectors from './fixtures/vectors.json';
 
 for (const c of vectors.cases) it(c.name, () => expect(compareSources(c.args[0]!, c.args[1]!)).toEqual(c.expected));
@@ -98,5 +98,30 @@ describe('complete report at the entry limit', () => {
 		expect(report.split('\n').filter((line) => line.startsWith('| ') && !line.startsWith('| Package') && !line.startsWith('| ---'))).toHaveLength(comparison.rows.length);
 		expect(report.includes('| new0 | node\\_modules/new0 | added |')).toBe(true);
 		expect(report.includes('| old9998 | node\\_modules/old9998 | removed |')).toBe(true);
+	});
+});
+
+describe('defensive edge cases', () => {
+	it('parses UTF-8 BOM and CRLF lockfiles and rejects non-string input', () => {
+		const bomCrlf = '\uFEFF{\r\n"lockfileVersion": 3,\r\n"packages": {\r\n"": {},\r\n"node_modules/a": {"version": "1.2.3"}\r\n}\r\n}';
+		expect(parseLock(bomCrlf).packages['node_modules/a']?.version).toBe('1.2.3');
+		expect(() => parseLock(null as never)).toThrow('Parse error');
+		expect(compareSources(undefined as never, bomCrlf)).toMatchObject({ ok: false });
+	});
+
+	it('normalizes Windows backslash paths in packageName and renderReport', () => {
+		expect(packageName('node_modules\\a\\node_modules\\@scope\\pkg')).toBe('@scope/pkg');
+		expect(packageName(null as never, { name: 'fallback' })).toBe('fallback');
+		const compared = compareLocks(parseLock(lock({})), parseLock(lock({})));
+		const report = renderReport({ ...compared, unchanged: Number.NaN }, 'Old\\package-lock.json', 'New\\package-lock.json');
+		expect(report).toContain('[Old/package-lock.json](<Old/package-lock.json>)');
+		expect(report).toContain('[New/package-lock.json](<New/package-lock.json>)');
+		expect(report).toContain('0 unchanged versions.');
+	});
+
+	it('guards versionLabel and cell against null and non-string values', () => {
+		expect(versionLabel(null as never, '1.0.0')).toEqual({ label: 'other', downgrade: false });
+		expect(cell(undefined as never)).toBe('—');
+		expect(cell(42 as never)).toBe('42');
 	});
 });

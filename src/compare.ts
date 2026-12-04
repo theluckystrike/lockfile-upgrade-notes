@@ -25,9 +25,11 @@ function object(value: unknown): value is Record<string, unknown> {
 
 /** Read only the fields used by the comparison. Keep incomplete entries visible. */
 export function parseLock(text: string): LockData {
+	if (typeof text !== 'string') throw new Error('Parse error: input is not valid JSON.');
 	if (new TextEncoder().encode(text).byteLength > MAX_BYTES) throw new Error('File exceeds 2 MiB.');
+	const clean = text.replace(/^\uFEFF/, '');
 	let value: unknown;
-	try { value = JSON.parse(text) as unknown; } catch { throw new Error('Parse error: input is not valid JSON.'); }
+	try { value = JSON.parse(clean) as unknown; } catch { throw new Error('Parse error: input is not valid JSON.'); }
 	if (!object(value) || (value.lockfileVersion !== 2 && value.lockfileVersion !== 3)) throw new Error('Unsupported format: use npm lockfile version 2 or 3.');
 	if (!object(value.packages)) throw new Error('Unsupported format: packages must be an object.');
 	const entries = Object.entries(value.packages);
@@ -54,14 +56,16 @@ export function parseLock(text: string): LockData {
 
 /** Use the final installation segment. Keep a scoped name intact. */
 export function packageName(path: string, entry?: PackageEntry): string {
-	const rooted = `/${path}`;
+	if (typeof path !== 'string') return entry?.name || '';
+	const normalized = path.replace(/\\/g, '/');
+	const rooted = `/${normalized}`;
 	const marker = '/node_modules/';
 	const index = rooted.lastIndexOf(marker);
-	return index < 0 ? (entry?.name || path) : rooted.slice(index + marker.length);
+	return index < 0 ? (entry?.name || normalized) : rooted.slice(index + marker.length);
 }
 
 function numeric(version: string): number[] | null {
-	if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) return null;
+	if (typeof version !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) return null;
 	const values = version.split('.').map(Number);
 	return values.every(Number.isSafeInteger) ? values : null;
 }
@@ -113,15 +117,18 @@ export function snapshot(lock: LockData): string {
 }
 
 export function cell(value: string | null): string {
-	return (value ?? '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\|/g, '&#124;').replace(/`/g, '&#96;').replace(/[\r\n]/g, ' ').replace(/([\\*_[\]])/g, '\\$1');
+	const raw = value === null || value === undefined ? '—' : (typeof value === 'string' ? value : String(value));
+	return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\|/g, '&#124;').replace(/`/g, '&#96;').replace(/[\r\n]/g, ' ').replace(/([\\*_[\]])/g, '\\$1');
 }
 
 function sourceLink(path: string): string {
-	return `[${cell(path)}](<${path.split('/').map(encodeURIComponent).join('/')}>)`;
+	const normalized = typeof path === 'string' ? path.replace(/\\/g, '/') : '';
+	return `[${cell(normalized)}](<${normalized.split('/').map(encodeURIComponent).join('/')}>)`;
 }
 
 export function renderReport(comparison: Comparison, oldPath: string, newPath: string, baseline?: { name: string; capturedAt: string }): string {
-	const rows = comparison.rows;
+	const rows = Array.isArray(comparison?.rows) ? comparison.rows : [];
+	const unchanged = Number.isFinite(comparison?.unchanged) && comparison.unchanged >= 0 ? comparison.unchanged : 0;
 	const count = (status: ChangeRow['status']) => rows.filter((r) => r.status === status).length;
 	const lines = [
 		'# Lockfile upgrade report', '',
@@ -131,7 +138,7 @@ export function renderReport(comparison: Comparison, oldPath: string, newPath: s
 		'', VERSION_ONLY,
 		'Numeric major, minor and patch labels describe version numbers. They do not prove a breaking change or compatibility. Prerelease and non-numeric versions use other.',
 		'Direct marks a root installation declared in the dependencies, devDependencies, optionalDependencies or peerDependencies of either source. Installation paths do not establish a dependency graph.', '',
-		`${count('added')} added · ${count('removed')} removed · ${count('changed')} changed · ${count('unsupported')} unsupported or incomplete · ${comparison.unchanged} unchanged versions.`, '',
+		`${count('added')} added · ${count('removed')} removed · ${count('changed')} changed · ${count('unsupported')} unsupported or incomplete · ${unchanged} unchanged versions.`, '',
 		'| Package | Installation path | Status | Old version | New version | Direct | Label | Detail |',
 		'| --- | --- | --- | --- | --- | --- | --- | --- |',
 		...rows.map((r) => `| ${cell(r.name)} | ${cell(r.path)} | ${r.status} | ${cell(r.oldVersion)} | ${cell(r.newVersion)} | ${r.direct ? 'yes' : ''} | ${r.label ?? '—'} | ${cell(r.reason || (r.downgrade ? 'downgrade' : ''))} |`),

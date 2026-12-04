@@ -41,7 +41,15 @@ export default class LockfileUpgradeNotesPlugin extends Plugin {
 			this.registerInterval(window.setInterval(() => void pro.refresh(), 6 * 60 * 60 * 1000));
 		});
 	}
-	onunload(): void { this.unloaded = true; for (const modal of this.modals) modal.close(); this.modals.clear(); resetPro(); }
+	onunload(): void {
+		this.unloaded = true;
+		for (const modal of [...this.modals]) modal.close();
+		this.modals.clear();
+		this.reportPaths.clear();
+		this.settingTab = null;
+		this.pro = null;
+		resetPro();
+	}
 	openCompare(oldPath = '', newPath = ''): CompareModal {
 		const modal = new CompareModal(this, oldPath, newPath);
 		this.modals.add(modal); modal.open(); return modal;
@@ -64,13 +72,15 @@ export default class LockfileUpgradeNotesPlugin extends Plugin {
 	}
 
 	async readLock(path: string): Promise<LockData> {
-		const file = this.app.vault.getAbstractFileByPath(normalizePath(path));
+		if (typeof path !== 'string' || !path.trim()) throw new Error('Select a file in the vault.');
+		const file = this.app.vault.getAbstractFileByPath(normalizePath(path.replace(/\\/g, '/')));
 		if (!(file instanceof TFile)) throw new Error('Select a file in the vault.');
-		if (file.stat.size > MAX_BYTES) throw new Error('File exceeds 2 MiB.');
+		if (typeof file.stat?.size === 'number' && Number.isFinite(file.stat.size) && file.stat.size > MAX_BYTES) throw new Error('File exceeds 2 MiB.');
 		return parseLock(await this.app.vault.read(file));
 	}
 	async compare(oldPath: string, newPath: string): Promise<Preview> {
-		const a = normalizePath(oldPath); const b = normalizePath(newPath);
+		const a = typeof oldPath === 'string' ? normalizePath(oldPath.replace(/\\/g, '/')) : '';
+		const b = typeof newPath === 'string' ? normalizePath(newPath.replace(/\\/g, '/')) : '';
 		const oldLock = await this.readLock(a); const newLock = await this.readLock(b);
 		return { comparison: compareLocks(oldLock, newLock), oldPath: a, newPath: b };
 	}
@@ -98,7 +108,7 @@ export default class LockfileUpgradeNotesPlugin extends Plugin {
 	}
 	async openReport(file: TFile): Promise<void> { await this.app.workspace.openLinkText(file.path, '', false); }
 	private requirePro(): void { if (!isPro()) { proNotice(PRO_LEAD); throw new ProNeeded(proText(PRO_LEAD)); } }
-	private projectName(name: string): string { const result = name.trim().slice(0, 80); if (!result) throw new Error('Enter a project name.'); return result; }
+	private projectName(name: string): string { const result = typeof name === 'string' ? name.replace(/^\uFEFF/, '').trim().slice(0, 80) : ''; if (!result) throw new Error('Enter a project name.'); return result; }
 
 	async savePair(name: string, oldPath: string, newPath: string): Promise<void> {
 		this.requirePro();

@@ -13,7 +13,8 @@ export const MAX_PAIRS = 20;
 export const MAX_BASELINES = 10;
 
 export function safeReportName(value: string): string {
-	return value.replace(/[\\/:*?"<>|#^[\]\r\n]/g, ' ').replace(/\s+/g, ' ').replace(/^\.+|\.+$/g, '').trim().slice(0, 100) || DEFAULT_SETTINGS.reportName;
+	if (typeof value !== 'string') return DEFAULT_SETTINGS.reportName;
+	return value.replace(/^\uFEFF/, '').replace(/[\\/:*?"<>|#^[\]\r\n]/g, ' ').replace(/\s+/g, ' ').replace(/^\.+|\.+$/g, '').trim().slice(0, 100) || DEFAULT_SETTINGS.reportName;
 }
 
 function record(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === 'object' && !Array.isArray(value); }

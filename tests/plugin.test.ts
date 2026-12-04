@@ -201,3 +201,21 @@ describe('report title writes', () => {
 		expect(plugin.settings.reportName).toBe('Reports Next');
 	});
 });
+
+describe('defensive plugin edge cases', () => {
+	it('handles Windows paths, empty paths, BOM report names, and repeated onunload', async () => {
+		const { plugin } = make();
+		expect(safeReportName(null as never)).toBe(DEFAULT_SETTINGS.reportName);
+		expect(safeReportName('\uFEFFUpgrade\r\nNotes')).toBe('Upgrade Notes');
+		await expect(plugin.readLock('')).rejects.toThrow('Select a file');
+		await expect(plugin.readLock(null as never)).rejects.toThrow('Select a file');
+		const preview = await plugin.compare('old\\package-lock.json', 'new\\package-lock.json');
+		expect(preview.oldPath).toBe('old/package-lock.json');
+		expect(preview.newPath).toBe('new/package-lock.json');
+		pro();
+		plugin.onunload();
+		expect(plugin.pro).toBeNull();
+		expect(isPro()).toBe(false);
+		expect(() => plugin.onunload()).not.toThrow();
+	});
+});
